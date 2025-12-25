@@ -105,6 +105,14 @@ const Project = () => {
         }
     }, [])
 
+    // Toast State
+    const [toast, setToast] = useState({ show: false, message: '', type: 'info' }) // type: 'info', 'error', 'success'
+
+    const showToast = (message, type = 'info') => {
+        setToast({ show: true, message, type })
+        setTimeout(() => setToast(prev => ({ ...prev, show: false })), 3000)
+    }
+
     const [webContainer, setWebContainer] = useState(null)
     const [iframeUrl, setIframeUrl] = useState(null)
     const [runProcess, setRunProcess] = useState(null)
@@ -135,8 +143,10 @@ const Project = () => {
             console.log(res.data)
             setIsModalOpen(false)
             setProject(res.data.project) // Update project state to show new users immediately
+            showToast("Collaborators added successfully!", "success")
         }).catch(err => {
             console.log(err)
+            showToast("Failed to add collaborators", "error")
         })
     }
 
@@ -149,9 +159,10 @@ const Project = () => {
         }).then(res => {
             console.log(res.data)
             setProject(res.data.project)
+            showToast("User removed successfully", "success")
         }).catch(err => {
             console.log(err)
-            alert("Failed to remove user: " + (err.response?.data?.error || err.message))
+            showToast("Failed to remove user: " + (err.response?.data?.error || err.message), "error")
         })
     }
 
@@ -694,7 +705,7 @@ const Project = () => {
                                 onClick={() => {
                                     const selection = window.getSelection().toString();
                                     if (!selection) {
-                                        alert("Please select some code to explain first.");
+                                        showToast("Please select some code to explain first.", "error");
                                         return;
                                     }
                                     const prompt = `@ai Explain this code:\n\`\`\`javascript\n${selection}\n\`\`\``;
@@ -1133,6 +1144,33 @@ const Project = () => {
                                 </div>
                             </div>
                         </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+            {/* TOAST NOTIFICATION */}
+            <AnimatePresence>
+                {toast.show && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        className={clsx(
+                            "absolute top-20 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-xl shadow-2xl z-[100] flex items-center gap-3 border backdrop-blur-md",
+                            toast.type === 'error' ? "bg-red-500/10 border-red-500/20 text-red-200" :
+                                toast.type === 'success' ? "bg-green-500/10 border-green-500/20 text-green-200" :
+                                    "bg-blue-500/10 border-blue-500/20 text-blue-200"
+                        )}
+                    >
+                        {toast.type === 'error' && <div className="w-2 h-2 rounded-full bg-red-500" />}
+                        {toast.type === 'success' && <div className="w-2 h-2 rounded-full bg-green-500" />}
+                        {toast.type === 'info' && <div className="w-2 h-2 rounded-full bg-blue-500" />}
+                        <span className="font-medium text-sm">{toast.message}</span>
+                        <button
+                            onClick={() => setToast(prev => ({ ...prev, show: false }))}
+                            className="ml-2 hover:opacity-70"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
                     </motion.div>
                 )}
             </AnimatePresence>
